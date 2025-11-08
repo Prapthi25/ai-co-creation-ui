@@ -1,0 +1,298 @@
+"use client";
+import axios from "axios";
+import { Moon, Sparkles, Stars, Sun, Wand2, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:5000";
+
+const Loader = () => (
+  <div className="flex items-center space-x-1">
+    <div className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+    <div className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+    <div className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+  </div>
+);
+
+export default function CoWriterPage() {
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState("");
+  const [theme, setTheme] = useState("dark");
+  const [mounted, setMounted] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const username = localStorage.getItem("username");
+    const savedTheme = localStorage.getItem("theme") || "dark";
+    if (!username) router.push("/login");
+    else setUser(username);
+    setTheme(savedTheme);
+  }, [router]);
+
+  const toggleTheme = () => {
+    const newTheme = theme === "dark" ? "light" : "dark";
+    setTheme(newTheme);
+    localStorage.setItem("theme", newTheme);
+  };
+
+  const generate = async () => {
+    if (!text.trim()) return;
+    setLoading(true);
+    setResult("");
+    try {
+      // Send without tone - let backend determine from prompt
+      const res = await axios.post(`${API_BASE}/api/coWrite`, { text });
+      setResult(res.data.response);
+    } catch {
+      setResult("⚠️ Error: Could not connect to backend or Ollama.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!mounted) return null;
+  const isDark = theme === "dark";
+
+  return (
+    <div className={`min-h-screen flex flex-col transition-all duration-500 relative overflow-hidden ${
+      isDark 
+        ? "bg-gray-950" 
+        : "bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50"
+    }`}>
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {isDark ? (
+          <>
+            <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+            <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+          </>
+        ) : (
+          <>
+            <div className="absolute top-20 left-10 w-72 h-72 bg-blue-300/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+          </>
+        )}
+      </div>
+
+      {/* Navbar */}
+      <nav className={`fixed top-0 w-full z-50 backdrop-blur-xl border-b transition-all duration-300 ${
+        isDark 
+          ? "bg-gray-900/70 border-gray-800/50" 
+          : "bg-white/70 border-gray-200/50"
+      }`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-3 group cursor-pointer">
+              <div className="relative">
+                <Sparkles className={`w-8 h-8 transition-all duration-300 group-hover:scale-110 ${
+                  isDark ? "text-blue-400" : "text-blue-600"
+                }`} />
+                <div className={`absolute inset-0 blur-xl opacity-50 group-hover:opacity-75 transition-opacity ${
+                  isDark ? "bg-blue-400" : "bg-blue-600"
+                }`}></div>
+              </div>
+              <span className={`text-xl font-bold bg-gradient-to-r bg-clip-text text-transparent ${
+                isDark 
+                  ? "from-blue-400 to-purple-400" 
+                  : "from-blue-600 to-purple-600"
+              }`}>
+                AI Co-Writer
+              </span>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className={`px-4 py-2 rounded-full transition-all duration-300 ${
+                isDark 
+                  ? "bg-gray-800/50 text-gray-300" 
+                  : "bg-gray-100/50 text-gray-700"
+              }`}>
+                <span className="text-sm">Welcome, <span className="font-semibold">{user}</span> 👋</span>
+              </div>
+              <button
+                onClick={toggleTheme}
+                className={`p-3 rounded-full transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${
+                  isDark
+                    ? "bg-gradient-to-br from-gray-800 to-gray-700 hover:from-gray-700 hover:to-gray-600 text-yellow-400 shadow-lg shadow-yellow-400/20"
+                    : "bg-gradient-to-br from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 text-indigo-600 shadow-lg shadow-indigo-400/20"
+                }`}
+                aria-label="Toggle theme"
+              >
+                {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="flex-grow pt-32 pb-24 max-w-4xl mx-auto px-4 w-full relative z-10">
+        {/* Hero Section */}
+        <div className="text-center mb-12 space-y-4 animate-fade-in">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <Stars className={`w-8 h-8 ${isDark ? "text-yellow-400" : "text-yellow-500"}`} />
+            <h1 className={`text-5xl md:text-6xl font-extrabold bg-gradient-to-r bg-clip-text text-transparent ${
+              isDark 
+                ? "from-blue-400 via-purple-400 to-pink-400" 
+                : "from-blue-600 via-purple-600 to-pink-600"
+            }`}>
+              AI Co-Writer
+            </h1>
+            <Stars className={`w-8 h-8 ${isDark ? "text-yellow-400" : "text-yellow-500"}`} />
+          </div>
+          <p className={`text-lg md:text-xl max-w-2xl mx-auto ${
+            isDark ? "text-gray-300" : "text-gray-600"
+          }`}>
+            Transform your ideas into captivating content with the power of AI ✨
+          </p>
+        </div>
+
+        {/* Input Section */}
+        <div className={`relative rounded-3xl shadow-2xl overflow-hidden transition-all duration-300 mb-6 ${
+          isDark 
+            ? "bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-xl border border-gray-700/50" 
+            : "bg-white/80 backdrop-blur-xl border border-gray-200 shadow-xl"
+        }`}>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <label className={`text-sm font-semibold flex items-center space-x-2 ${
+                isDark ? "text-gray-300" : "text-gray-700"
+              }`}>
+                <Wand2 className="w-4 h-4" />
+                <span>Your Prompt</span>
+              </label>
+              <div className={`text-xs px-3 py-1 rounded-full ${
+                isDark ? "bg-gray-700/50 text-gray-400" : "bg-gray-100 text-gray-600"
+              }`}>
+                {text.length} characters
+              </div>
+            </div>
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setIsTyping(true);
+                setTimeout(() => setIsTyping(false), 500);
+              }}
+              placeholder="Describe what you want to write about... Be creative! 🚀"
+              className={`w-full h-40 p-4 rounded-2xl border-2 focus:ring-4 outline-none transition-all duration-300 resize-none ${
+                isDark
+                  ? "bg-gray-900/50 text-white border-gray-700 focus:border-blue-500 focus:ring-blue-500/20 placeholder-gray-500"
+                  : "bg-gray-50 text-gray-900 border-gray-200 focus:border-indigo-400 focus:ring-indigo-400/20 placeholder-gray-400"
+              } ${isTyping ? 'scale-[1.01]' : ''}`}
+            />
+          </div>
+
+          {/* Generate Button */}
+          <div className="px-6 pb-6">
+            <button
+              onClick={generate}
+              disabled={loading || !text.trim()}
+              className={`w-full py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                isDark
+                  ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-lg shadow-blue-500/30"
+                  : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-500/30"
+              }`}
+            >
+              {loading ? (
+                <>
+                  <Loader />
+                  <span>Crafting Magic...</span>
+                </>
+              ) : (
+                <>
+                  <Zap className="w-5 h-5" />
+                  <span>Generate Content</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Result Section */}
+        {result && (
+          <div className={`rounded-3xl shadow-2xl overflow-hidden transition-all duration-500 animate-fade-in ${
+            isDark 
+              ? "bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-xl border border-gray-700/50" 
+              : "bg-white/80 backdrop-blur-xl border border-gray-200"
+          }`}>
+            <div className={`px-6 py-4 border-b ${
+              isDark ? "border-gray-700/50 bg-gray-800/30" : "border-gray-200 bg-gray-50/50"
+            }`}>
+              <div className="flex items-center space-x-2">
+                <div className={`w-2 h-2 rounded-full animate-pulse ${
+                  isDark ? "bg-green-400" : "bg-green-500"
+                }`}></div>
+                <h2 className={`text-lg font-bold bg-gradient-to-r bg-clip-text text-transparent ${
+                  isDark 
+                    ? "from-blue-400 to-purple-400" 
+                    : "from-indigo-600 to-purple-600"
+                }`}>
+                  ✨ AI Generated Content
+                </h2>
+              </div>
+            </div>
+            <div className="p-6">
+              <p className={`whitespace-pre-wrap leading-relaxed text-lg ${
+                isDark ? "text-gray-200" : "text-gray-700"
+              }`}>
+                {result}
+              </p>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className={`border-t backdrop-blur-xl transition-all duration-300 relative z-10 ${
+        isDark 
+          ? "border-gray-800/50 bg-gray-900/50" 
+          : "border-gray-200/50 bg-white/50"
+      }`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div className={`text-sm mb-4 md:mb-0 ${
+              isDark ? "text-gray-400" : "text-gray-600"
+            }`}>
+              © 2025 AI Co-Creation. Build with AI, not just for AI. 🚀
+            </div>
+            <div className="flex items-center space-x-6">
+              {["About", "Privacy", "Terms"].map((item) => (
+                <a
+                  key={item}
+                  href="#"
+                  className={`text-sm transition-all duration-300 hover:scale-110 ${
+                    isDark
+                      ? "text-gray-400 hover:text-white"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <style jsx>{`
+        @keyframes fade-in {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.6s ease-out;
+        }
+      `}</style>
+    </div>
+  );
+}
